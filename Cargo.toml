@@ -13,3 +13,6 @@ rodio = { version = "0.19", default-features = false }
 
 [profile.release]
 opt-level = 2
+
+[build-dependencies]
+winres = "0.1"

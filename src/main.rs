@@ -1,4 +1,6 @@
 // === [BLOCK: 1_IMPORTS_AND_STATE] ===
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use chess::{Board, BoardStatus, ChessMove, Color, File, MoveGen, Piece, Rank, Square};
 use eframe::egui;
 use egui::{Color32, FontId, Pos2, Rect, Sense, Vec2};
@@ -677,6 +679,130 @@ fn draw_captured_bar(ui: &mut egui::Ui, board: &Board, capturer: Color, board_si
         },
     );
 }
+fn build_monokai_knight_icon() -> egui::IconData {
+    let size = 64_usize;
+    let mut rgba = vec![0_u8; size * size * 4];
+
+    let sprite: [&str; 32] = [
+        "................................",
+        "................................",
+        "...........###..................",
+        "..........#####.................",
+        ".........########...............",
+        "........###########.............",
+        ".......#############............",
+        "......###############...........",
+        ".....#################..........",
+        "....######.############.........",
+        "...####################.........",
+        "..######################........",
+        "..######################........",
+        ".########################.......",
+        ".########################.......",
+        ".##########..############.......",
+        "..########....###########.......",
+        "...######.....###########.......",
+        "..............###########.......",
+        ".............############.......",
+        "............#############.......",
+        "...........##############.......",
+        "..........###############.......",
+        ".........################.......",
+        "........##################......",
+        ".......####################.....",
+        "......######################....",
+        ".....########################...",
+        "....##########################..",
+        "....##########################..",
+        "................................",
+        "................................",
+    ];
+
+    let is_knight = |x: f32, y: f32| -> bool {
+        let sx = (x * 0.5).floor() as i32;
+        let sy = (y * 0.5).floor() as i32;
+        if !(0..32).contains(&sx) || !(0..32).contains(&sy) {
+            return false;
+        }
+        sprite[sy as usize].as_bytes()[sx as usize] == b'#'
+    };
+
+    for y in 0..size {
+        for x in 0..size {
+            let mut bg_hits = 0.0_f32;
+            let mut knight_hits = 0.0_f32;
+            let mut border_hits = 0.0_f32;
+
+            for sub_y in [0.25_f32, 0.75] {
+                for sub_x in [0.25_f32, 0.75] {
+                    let fx = x as f32 + sub_x;
+                    let fy = y as f32 + sub_y;
+
+                    let cx = (fx - 32.0).abs() - 20.0;
+                    let cy = (fy - 32.0).abs() - 20.0;
+                    let outside =
+                        Vec2::new(cx.max(0.0), cy.max(0.0)).length() + cx.min(0.0).max(cy.min(0.0));
+                    let dist = outside - 10.0;
+
+                    if dist <= 0.0 {
+                        bg_hits += 0.25;
+                        if dist >= -2.4 {
+                            border_hits += 0.25;
+                        }
+                        if is_knight(fx, fy) {
+                            knight_hits += 0.25;
+                        }
+                    }
+                }
+            }
+
+            let idx = (y * size + x) * 4;
+            if bg_hits == 0.0 {
+                rgba[idx + 3] = 0;
+                continue;
+            }
+
+            // Базовый фон Monokai (#272822 -> 39, 40, 34)
+            let mut r = 39.0_f32;
+            let mut g = 40.0_f32;
+            let mut b = 34.0_f32;
+
+            // Неоновая рамка: Monokai Purple (174, 129, 255) -> Monokai Green (166, 226, 46)
+            if border_hits > 0.0 {
+                let t = (x + y) as f32 / (2.0 * size as f32);
+                let br = 174.0 * (1.0 - t) + 166.0 * t;
+                let bg_c = 129.0 * (1.0 - t) + 226.0 * t;
+                let bb = 255.0 * (1.0 - t) + 46.0 * t;
+                r = r * (1.0 - border_hits) + br * border_hits;
+                g = g * (1.0 - border_hits) + bg_c * border_hits;
+                b = b * (1.0 - border_hits) + bb * border_hits;
+            }
+
+            // Силуэт коня: Monokai Pink (249, 38, 114) -> Monokai Yellow (230, 219, 116)
+            if knight_hits > 0.0 {
+                let t = (x as f32 * 0.4 + y as f32 * 0.6) / size as f32;
+                let kr = 249.0 * (1.0 - t) + 230.0 * t;
+                let kg = 38.0 * (1.0 - t) + 219.0 * t;
+                let kb = 114.0 * (1.0 - t) + 116.0 * t;
+                r = r * (1.0 - knight_hits) + kr * knight_hits;
+                g = g * (1.0 - knight_hits) + kg * knight_hits;
+                b = b * (1.0 - knight_hits) + kb * knight_hits;
+            }
+
+            rgba[idx] = r.round() as u8;
+            rgba[idx + 1] = g.round() as u8;
+            rgba[idx + 2] = b.round() as u8;
+            rgba[idx + 3] = (bg_hits * 255.0).round() as u8;
+        }
+    }
+
+    egui::IconData {
+        rgba,
+        width: size as u32,
+        height: size as u32,
+    }
+}
+
 // === [BLOCK: 5B_SOUND_ENGINE] ===
 #[derive(Clone, Copy)]
 enum SoundKind {
@@ -1304,7 +1430,8 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(Vec2::new(960.0, 780.0))
-            .with_min_inner_size(Vec2::new(560.0, 500.0)),
+            .with_min_inner_size(Vec2::new(560.0, 500.0))
+            .with_icon(build_monokai_knight_icon()),
         ..Default::default()
     };
     eframe::run_native(
