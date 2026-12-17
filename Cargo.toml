@@ -1,0 +1,12 @@
+[package]
+name = "chess-monokai"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.27"
+egui   = "0.27"
+chess  = "3.2"
+
+[profile.release]
+opt-level = 2
