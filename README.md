@@ -2,7 +2,7 @@
 
 Минималистичный десктопный шахматный клиент и анализатор партий на **Rust** (`egui` / `eframe` + `chess`) в цветовой палитре **Monokai** со шрифтом **Victor Mono Italic**.
 
-> 📥 **[Скачать готовую сборку для Windows (Releases)]([https://github.com](https://github.com/St1Rner-ded/chess-monokai-rust/releases))**
+> 📥 **[Скачать готовую сборку для Windows (Releases)](https://github.com/St1Rner-ded/chess-monokai-rust/releases)**
 
 ## ✨ Возможности
 
